@@ -40,41 +40,4 @@ jobs:
           MONGODB_DATABASE: billingdb
         run: |
           npm install --no-save mongodb
-          node keep-alive-mongo.jsname: Billing App Render & Mongo Heartbeat
-
-on:
-  schedule:
-    # 10:00 AM - 10:29 AM IST (04:30 - 04:59 UTC)
-    - cron: '30,40,50 4 * * *'
-    # 10:30 AM - 11:00 PM IST (05:00 - 17:30 UTC)
-    - cron: '*/10 5-17 * * *'
-  workflow_dispatch:
-
-jobs:
-  ping:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Wake and Ping Render Backend
-        run: |
-          STATUS=$(curl -s -o /dev/null -w "%{http_code}" --max-time 120 --retry 2 --retry-delay 10 https://billingapp-cj6y.onrender.com || true)
-          echo "HTTP Status: $STATUS"
-          if [ "$STATUS" -ge 500 ] || [ "$STATUS" -eq 000 ]; then
-            echo "Render service unreachable or threw server error"
-            exit 1
-          fi
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-
-      - name: Install MongoDB driver and Ping Atlas
-        env:
-          MONGODB_URI: ${{ secrets.MONGODB_URI }}
-          MONGODB_DATABASE: billingdb
-        run: |
-          npm install --no-save mongodb
           node keep-alive-mongo.js
