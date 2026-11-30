@@ -1,0 +1,22 @@
+name: Billing App Render Heartbeat
+
+on:
+  schedule:
+    # 10:00 AM - 10:29 AM IST (04:30 - 04:59 UTC)
+    - cron: '30,40,50 4 * * *'
+    # 10:30 AM - 11:00 PM IST (05:00 - 17:30 UTC)
+    - cron: '*/10 5-17 * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wake and Ping Render Backend
+        run: |
+          STATUS=$(curl -s -o /dev/null -w "%{http_code}" --max-time 60 https://billingapp-cj6y.onrender.com)
+          echo "HTTP Status: $STATUS"
+          if [ "$STATUS" -ge 500 ] || [ "$STATUS" -eq 000 ]; then
+            echo "Render service unreachable or threw server error"
+            exit 1
+          fi
