@@ -2,10 +2,13 @@ name: Billing App Render & Mongo Heartbeat
 
 on:
   schedule:
-    # 10:00 AM - 10:25 AM IST (04:30 - 04:55 UTC)
-    - cron: '30-55/5 4 * * *'
-    # 10:30 AM - 11:25 PM IST (05:00 - 17:55 UTC)
-    - cron: '*/5 5-17 * * *'
+    # 9:55 AM IST cold start (04:25 UTC)
+    - cron: '25 4 * * *'
+    # 10:00 AM - 10:20 AM IST every 10 mins (04:30 - 04:50 UTC)
+    - cron: '30,40,50 4 * * *'
+    # 10:30 AM - 11:30 PM IST every 10 mins (05:00 - 18:00 UTC)
+    - cron: '*/10 5-17 * * *'
+    - cron: '0 18 * * *'
   workflow_dispatch:
 
 concurrency:
@@ -22,8 +25,13 @@ jobs:
       - name: Wake and Ping Render Backend
         continue-on-error: true
         run: |
-          STATUS=$(curl -s -o /dev/null -w "%{http_code}" --max-time 120 --retry 2 --retry-delay 10 https://billingapp-cj6y.onrender.com/health || true)
+          # First curl wakes the Render container (Render free tier takes ~50-60s on cold start)
+          curl -s -o /dev/null --max-time 90 https://billingapp-cj6y.onrender.com/health || true
+          
+          # Second curl confirms the server is up and returns 200
+          STATUS=$(curl -s -o /dev/null -w "%{http_code}" --max-time 60 --retry 3 --retry-delay 10 https://billingapp-cj6y.onrender.com/health || true)
           echo "HTTP Status: $STATUS"
+          
           if [ "$STATUS" -ge 500 ] || [ "$STATUS" -eq 000 ]; then
             echo "Render service unreachable or threw server error"
             exit 1
